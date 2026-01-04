@@ -1,0 +1,1075 @@
+#Powershell GUI 
+#Author: Rommel Antipas
+#Date:  01/31/2023
+
+#1. Add the Required C#, .Net, Namespace and Classes
+#-----------------------------------------------------------------------------------------
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type -AssemblyName System.Drawing
+Add-Type -AssemblyName PresentationFramework
+[System.Windows.Forms.Application]::EnableVisualStyles()
+
+$comoFile = "" 
+$comoTimestamp = ""  
+
+#2. Instantiate a Form Object
+#-----------------------------------------------------------------------------------------
+$Form_MAIN = New-Object system.Windows.Forms.Form;
+$Form_MAIN.ClientSize  = New-Object System.Drawing.Point(960,1000);
+$Form_MAIN.StartPosition = "CenterScreen";
+$Form_MAIN.Location = New-Object System.Drawing.Size(600,300);
+$Form_MAIN.BackColor = [System.Drawing.ColorTranslator]::FromHtml("#6699CC");
+$Form_MAIN.text = "DataCenter Operation Application";
+$Form_MAIN.TopMost = $false;
+$Form_MAIN.AutoSize = $false;
+$Form_MAIN.AutoScale = $false;
+$Form_MAIN.MaximizeBox = $false;
+
+#3. Build the Form Components
+#-----------------------------------------------------------------------------------------
+$MainMenu = New-Object System.Windows.Forms.MenuStrip;
+
+$Menu_File = New-Object System.Windows.Forms.ToolStripMenuItem("File");
+$SubMenu_Open = New-Object System.Windows.Forms.ToolStripMenuItem("Open");
+$SubMenu_Save = New-Object System.Windows.Forms.ToolStripMenuItem("Save");
+$SubMenu_Exit = New-Object System.Windows.Forms.ToolStripMenuItem("Exit");
+
+
+$Menu_Putty = New-Object System.Windows.Forms.ToolStripMenuItem("Putty");
+$SubMenu_PDC15 = New-Object System.Windows.Forms.ToolStripMenuItem("Prod_Env_Pri_01");
+$SubMenu_PDC18 = New-Object System.Windows.Forms.ToolStripMenuItem("Prod_Env_Pri_02");
+$SubMenu_PDC21 = New-Object System.Windows.Forms.ToolStripMenuItem("Prod_Env_Pri_03");
+$SubMenu_PDC45 = New-Object System.Windows.Forms.ToolStripMenuItem("Prod_Env_Pri_04");
+$SubMenu_SDC15 = New-Object System.Windows.Forms.ToolStripMenuItem("Prod_Env_DR_01");
+$SubMenu_SDC18 = New-Object System.Windows.Forms.ToolStripMenuItem("Prod_Env_DR_02");
+$SubMenu_SDC21 = New-Object System.Windows.Forms.ToolStripMenuItem("Prod_Env_DR_03");
+$SubMenu_SDC45 = New-Object System.Windows.Forms.ToolStripMenuItem("Prod_Env_DR_04");
+$SubMenu_UAT_Env_26 = New-Object System.Windows.Forms.ToolStripMenuItem("UAT_Env_01");
+$SubMenu_UAT3_Env_191 = New-Object System.Windows.Forms.ToolStripMenuItem("UAT3_Env_02");
+$SubMenu_MonthEnd_Env_227 = New-Object System.Windows.Forms.ToolStripMenuItem("MonthEnd_Env_01");
+
+
+$Menu_DCApp = New-Object System.Windows.Forms.ToolStripMenuItem("DCApp");
+$SubMenu_Reports_Checker = New-Object System.Windows.Forms.ToolStripMenuItem("Reports_Checker");
+$SubMenu_Reports_Transfer = New-Object System.Windows.Forms.ToolStripMenuItem("Reports_Transfer");
+$SubMenu_COB_Monitoring = New-Object System.Windows.Forms.ToolStripMenuItem("COB_Monitoring");
+$SubMenu_AD_AccountLock_Checker = New-Object System.Windows.Forms.ToolStripMenuItem("AD_AccountLock_Checker");
+
+$Menu_Help = New-Object System.Windows.Forms.ToolStripMenuItem("Help");
+$Menu_About = New-Object System.Windows.Forms.ToolStripMenuItem("About");
+
+
+
+$GB_Top = New-Object system.Windows.Forms.Groupbox;
+$GB_Top.height = 330;
+$GB_Top.width = 990;
+$GB_Top.text = "Como Checker, Input service name.Choose Environment";
+$GB_Top.location = New-Object System.Drawing.Point(15,30);
+$GB_Top.Font = New-Object System.Drawing.Font('Calibri',12);
+
+# Define the mapping between aliases and actual paths
+$PathMap = @{
+    "Env_Pri_App01" = "\\192.168.1.10\C$\App\Data\"
+    "Env_Pri_App02" = "\\192.168.1.11\C$\App\Data\"
+    "Env_Pri_DB01"  = "\\192.168.1.12\C$\App\Data\"
+    "Env_Pri_DB02"  = "\\192.168.1.13\C$\App\Data\"
+    "Env_DR_App01"  = "\\192.168.2.10\C$\App\Data\"
+    "Env_DR_App02"  = "\\192.168.2.11\C$\App\Data\"
+    "Env_DR_DB01"   = "\\192.168.2.12\C$\App\Data\"
+    "Env_DR_DB02"   = "\\192.168.2.13\C$\App\Data\"
+    "UAT_Env_01"    = "\\192.168.3.10\C$\App\Data\"
+    "UAT3_Env_02"   = "\\192.168.3.11\C$\App\Data\"
+    "MonthEnd_Env"  = "\\192.168.4.10\C$\App\Data\"
+}
+
+
+$GB_Top_Combo = New-Object system.Windows.Forms.ComboBox;
+$GB_Top_Combo.text = "Choose Environment";
+$GB_Top_Combo.width = 398;
+$GB_Top_Combo.height = 30;
+$GB_Top_Combo.location = New-Object System.Drawing.Point(411,25);
+$GB_Top_Combo.Font = New-Object System.Drawing.Font('Calibri',13);
+$GB_Top_Combo.Items.Add("Env_Pri_App01");
+$GB_Top_Combo.Items.Add("Env_Pri_App02");
+$GB_Top_Combo.Items.Add("Env_Pri_DB01");
+$GB_Top_Combo.Items.Add("Env_Pri_DB02");
+$GB_Top_Combo.Items.Add("Env_DR_App01");
+$GB_Top_Combo.Items.Add("Env_DR_App02");
+$GB_Top_Combo.Items.Add("Env_DR_DB01");
+$GB_Top_Combo.Items.Add("Env_DR_DB02");
+$GB_Top_Combo.Items.Add("UAT_Env_01");
+$GB_Top_Combo.Items.Add("UAT3_Env_02");
+$GB_Top_Combo.Items.Add("MonthEnd_Env");
+
+
+$TB_Top_Input = New-Object system.Windows.Forms.TextBox;
+$TB_Top_Input.Text = "Input the Service Name"
+$TB_Top_Input.multiline = $true;
+$TB_Top_Input.width = 400;
+$TB_Top_Input.height = 30;
+$TB_Top_Input.location = New-Object System.Drawing.Point(10,25);
+$TB_Top_Input.Font = New-Object System.Drawing.Font('Calibri',13);
+
+
+$TB_Top_Button = New-Object system.Windows.Forms.Button;
+$TB_Top_Button.Text = "Search COMO";
+$TB_Top_Button.width = 124;
+$TB_Top_Button.height = 30;
+$TB_Top_Button.location = New-Object System.Drawing.Point(810,25);
+$TB_Top_Button.Add_Click({checkComoFiles})
+
+
+
+$RB_LabelQuery = New-Object System.Windows.Forms.Label;
+$RB_LabelQuery.Text = "Choose the Range to query:";
+$RB_LabelQuery.AutoSize  = $true;
+$RB_LabelQuery.width = 104;
+$RB_LabelQuery.height = 10;
+$RB_LabelQuery.location = New-Object System.Drawing.Point(10,55);
+$RB_LabelQuery.Font = New-Object System.Drawing.Font('Callibri',9);
+
+$RB_Option1 = New-Object system.Windows.Forms.RadioButton;
+$RB_Option1.Text = "Last 30 Mins";
+$RB_Option1.AutoSize  = $true;
+$RB_Option1.width = 104;
+$RB_Option1.height = 10;
+$RB_Option1.location = New-Object System.Drawing.Point(170,55);
+$RB_Option1.Font = New-Object System.Drawing.Font('Callibri',9);
+
+
+
+$RB_Option2 = New-Object system.Windows.Forms.RadioButton;
+$RB_Option2.Text = "Last 1 Hour";
+$RB_Option2.AutoSize = $true;
+$RB_Option2.width = 104;
+$RB_Option2.height = 10;
+$RB_Option2.location = New-Object System.Drawing.Point(270,55);
+$RB_Option2.Font = New-Object System.Drawing.Font('Callibri',9);
+
+
+$RB_Option3 = New-Object system.Windows.Forms.RadioButton;
+$RB_Option3.Text = "Last 3 Hours";
+$RB_Option3.AutoSize = $true;
+$RB_Option3.width = 104;
+$RB_Option3.height = 10;
+$RB_Option3.location = New-Object System.Drawing.Point(360,55);
+$RB_Option3.Font = New-Object System.Drawing.Font('Callibri',9);
+
+$RB_LabelOutput = New-Object System.Windows.Forms.Label;
+$RB_LabelOutput.Text = "Output:" ;
+$RB_LabelOutput.AutoSize  = $true;
+$RB_LabelOutput.width = 50;
+$RB_LabelOutput.height = 10;
+$RB_LabelOutput.location = New-Object System.Drawing.Point(10,85);
+$RB_LabelOutput.Font = New-Object System.Drawing.Font('Courier New',9);
+
+
+$RB_LabelOutput_Count = New-Object System.Windows.Forms.Label;
+$RB_LabelOutput_Count.Text = "" ;
+$RB_LabelOutput_Count.AutoSize  = $true;
+$RB_LabelOutput_Count.width = 30;
+$RB_LabelOutput_Count.height = 10;
+$RB_LabelOutput_Count.location = New-Object System.Drawing.Point(65,85);
+$RB_LabelOutput_Count.Font = New-Object System.Drawing.Font('Courier New',9);
+
+
+$progressbar1 = New-Object System.Windows.Forms.ProgressBar
+$progressbar1.Name = 'progressBar1'
+$progressbar1.Width = 845;
+$progressbar1.Height =  20;
+$progressbar1.location = New-Object System.Drawing.Point(95,85);
+$Progressbar1.Visible = $false;
+
+
+$dataGridView = New-Object System.Windows.Forms.DataGridView
+$dataGridView.Size=New-Object System.Drawing.Size(930,200)
+$dataGridView.Location = New-Object System.Drawing.Point(10,110); 
+$dataGridView.BackgroundColor = "White";
+
+#$form.Controls.Add($dataGridView)
+$dataGridView.ColumnCount = 1
+$dataGridView.ColumnHeadersVisible = $true
+$dataGridView.Columns[0].Name = "Como Name"
+$datagridview.Columns[0].Width = 300;
+$datagridview.Font = New-Object System.Drawing.Font('Courier New',9);
+$datagridview.Add_CellMouseDoubleClick({viewComoGrid })
+
+$GB_Bottom = New-Object system.Windows.Forms.Groupbox;
+$GB_Bottom.height = 600;
+$GB_Bottom.width = 990;
+$GB_Bottom.text = "View COMO";
+$GB_Bottom.location = New-Object System.Drawing.Point(15,380);
+$GB_Bottom.Font = New-Object System.Drawing.Font('Calibri',12);
+
+
+$TB_Bottom_Input = New-Object system.Windows.Forms.TextBox;
+$TB_Bottom_Input.multiline = $true;
+$TB_Bottom_Input.width = 556;
+$TB_Bottom_Input.height = 30;
+$TB_Bottom_Input.location = New-Object System.Drawing.Point(10,20);
+$TB_Bottom_Input.Font = New-Object System.Drawing.Font('Calibri',10);
+
+
+$TB_Bottom_Button_Tail = New-Object system.Windows.Forms.Button;
+$TB_Bottom_Button_Tail.Text = "Tail View";
+$TB_Bottom_Button_Tail.width = 124;
+$TB_Bottom_Button_Tail.height = 30;
+$TB_Bottom_Button_Tail.location = New-Object System.Drawing.Point(566,20);
+$TB_Bottom_Button_Tail.Font = New-Object System.Drawing.Font('Calibri',10);
+$TB_Bottom_Button_Tail.Add_Click({viewComoTail})
+
+
+$TB_Bottom_Button = New-Object system.Windows.Forms.Button;
+$TB_Bottom_Button.Text = "Full View";
+$TB_Bottom_Button.width = 124;
+$TB_Bottom_Button.height = 30;
+$TB_Bottom_Button.location = New-Object System.Drawing.Point(690,20);
+$TB_Bottom_Button.Font = New-Object System.Drawing.Font('Calibri',10);
+$TB_Bottom_Button.Add_Click({viewComo})
+
+
+$TB_Bottom_Button_Stop = New-Object system.Windows.Forms.Button;
+$TB_Bottom_Button_Stop.Text = "Stop Live View";
+$TB_Bottom_Button_Stop.width = 124;
+$TB_Bottom_Button_Stop.height = 30;
+$TB_Bottom_Button_Stop.location = New-Object System.Drawing.Point(815,20);
+$TB_Bottom_Button_Stop.Font = New-Object System.Drawing.Font('Calibri',10);
+$TB_Bottom_Button_Stop.Add_Click({$timer.Stop();$timer.Dispose();$timerFull.Stop();$timerFull.Dispose()})
+
+
+$RB_LabelOutput_Bottom = New-Object System.Windows.Forms.Label;
+$RB_LabelOutput_Bottom.Text = "COB Progress %:";
+
+$RB_LabelOutput_Bottom.width = 120;
+$RB_LabelOutput_Bottom.height = 24;
+$RB_LabelOutput_Bottom.location = New-Object System.Drawing.Point(10,55);
+$RB_LabelOutput_Bottom.Font = New-Object System.Drawing.Font('Calibri',12);
+
+
+$PercentComplete_Bottom = New-Object System.Windows.Forms.Label;
+$PercentComplete_Bottom.Text = "100 %";
+$PercentComplete_Bottom.TextAlign = "MiddleCenter"
+$PercentComplete_Bottom.width = 60;
+$PercentComplete_Bottom.height = 24;
+$PercentComplete_Bottom.location = New-Object System.Drawing.Point(125,55);
+$PercentComplete_Bottom.Font = New-Object System.Drawing.Font('Calibri',12);
+
+
+$progressbar2 = New-Object System.Windows.Forms.ProgressBar
+$progressbar2.Name = 'progressBar2'
+$progressbar2.Text = "Test Prog"
+$progressbar2.Width = 825;
+$progressbar2.Height =  24;
+$progressbar2.location = New-Object System.Drawing.Point(115,55);
+$progressbar2.Visible = $true;
+
+
+
+$TB_Top_Output_Bottom = New-Object system.Windows.Forms.TextBox;
+$TB_Top_Output_Bottom.multiline = $true;
+$TB_Top_Output_Bottom.size = New-Object System.Drawing.Size(930,510) 
+$TB_Top_Output_Bottom.location = New-Object System.Drawing.Size(10,80);
+$TB_Top_Output_Bottom.ScrollBars = 'Both'
+$TB_Top_Output_Bottom.Font = New-Object System.Drawing.Font('Courier New',9);
+
+
+
+
+#4. Add the Components to the Group Boxes
+#-----------------------------------------------------------------------------------------
+$GB_Top.controls.AddRange(@($RB_LabelQuery, $RB_Option1,$RB_Option2,$RB_Option3,$TB_Top_Input, $TB_Top_Button, $RB_LabelOutput,$RB_LabelOutput_Count, $dataGridView, $progressBar1, $GB_Top_Combo));
+$GB_Bottom.controls.AddRange(@($L_Bottom_Output,$B_Enter, $TB_Bottom_Input, $TB_Bottom_Button,$TB_Bottom_Button_Stop, $RB_LabelOutput_Bottom, $TB_Top_Output_Bottom, $TB_Bottom_Button_Tail, $TB_Top_Output_Bottom_Tail,$PercentComplete_Bottom, $progressbar2));
+
+
+#4. Add the Components to the Form
+#-----------------------------------------------------------------------------------------
+$Menu_File.DropDownItems.Add($SubMenu_Open);
+$Menu_File.DropDownItems.Add($SubMenu_Save);
+$Menu_File.DropDownItems.Add($SubMenu_Exit);
+
+$Menu_Putty.DropDownItems.Add($SubMenu_PDC15);
+$Menu_Putty.DropDownItems.Add($SubMenu_PDC18);
+$Menu_Putty.DropDownItems.Add($SubMenu_PDC21);
+$Menu_Putty.DropDownItems.Add($SubMenu_PDC45);
+$Menu_Putty.DropDownItems.Add($SubMenu_SDC15);
+$Menu_Putty.DropDownItems.Add($SubMenu_SDC18);
+$Menu_Putty.DropDownItems.Add($SubMenu_SDC21);
+$Menu_Putty.DropDownItems.Add($SubMenu_SDC45);
+$Menu_Putty.DropDownItems.Add($SubMenu_UAT_Env_26);
+$Menu_Putty.DropDownItems.Add($SubMenu_UAT3_Env_191);
+$Menu_Putty.DropDownItems.Add($SubMenu_MonthEnd_Env_227);
+
+
+$Menu_DCApp.DropDownItems.Add($SubMenu_Reports_Checker);
+$Menu_DCApp.DropDownItems.Add($SubMenu_Reports_Transfer);
+$Menu_DCApp.DropDownItems.Add($SubMenu_COB_Monitoring);
+$Menu_DCApp.DropDownItems.Add($SubMenu_AD_AccountLock_Checker);
+
+$MainMenu.Items.Add($Menu_File);
+$MainMenu.Items.Add($Menu_Putty);
+$MainMenu.Items.Add($Menu_DCApp);  
+$MainMenu.Items.Add($Menu_Help);
+$MainMenu.Items.Add($Menu_About);
+
+$Form_MAIN.controls.AddRange(@($MainMenu,$TB_Output));
+
+#4.1 Add the Group Boxes to the Form
+#-----------------------------------------------------------------------------------------
+$Form_MAIN.controls.AddRange(@($GB_Top,$GB_Bottom));
+
+
+#5. Code the Event Handlers
+#-----------------------------------------------------------------------------------------
+$SubMenu_Open.Add_Click({ $TB_Top_Output_Bottom.Text = "`r`n  File."; $timer.Stop();$timer.Dispose() })
+$SubMenu_Save.Add_Click({ $TB_Top_Output_Bottom.Text = "`r`n  Save File."; $timer.Stop();$timer.Dispose() })
+$SubMenu_Exit.Add_Click({ $TB_Top_Output_Bottom.Text = "`r`n  Exit Program."; $timer.Stop();$timer.Dispose() })
+
+# Define the mapping between aliases and actual paths
+$PathMap = @{
+    "Env_Pri_App01" = "\\192.168.1.10\C$\App\Data\"
+    "Env_Pri_App02" = "\\192.168.1.11\C$\App\Data\"
+    "Env_Pri_DB01"  = "\\192.168.1.12\C$\App\Data\"
+    "Env_Pri_DB02"  = "\\192.168.1.13\C$\App\Data\"
+    "Env_DR_App01"  = "\\192.168.2.10\C$\App\Data\"
+    "Env_DR_App02"  = "\\192.168.2.11\C$\App\Data\"
+    "Env_DR_DB01"   = "\\192.168.2.12\C$\App\Data\"
+    "Env_DR_DB02"   = "\\192.168.2.13\C$\App\Data\"
+    "UAT_Env_01"    = "\\192.168.3.10\C$\App\Data\"
+    "UAT3_Env_02"   = "\\192.168.3.11\C$\App\Data\"
+    "MonthEnd_Env"  = "\\192.168.4.10\C$\App\Data\"
+}
+
+$SubMenu_PDC15.Add_Click({ Start-Process "..\putty\Primary_App_01.lnk" } )
+$SubMenu_PDC18.Add_Click({ Start-Process "..\putty\Primary_App_02.lnk" })
+$SubMenu_PDC21.Add_Click({ Start-Process "..\putty\Primary_DB_01.lnk" })
+$SubMenu_PDC45.Add_Click({ Start-Process "..\putty\Primary_DB_02.lnk" })
+$SubMenu_SDC15.Add_Click({ Start-Process "..\putty\DR_App_01.lnk" })
+$SubMenu_SDC18.Add_Click({ Start-Process "..\putty\DR_App_02.lnk" })
+$SubMenu_SDC21.Add_Click({ Start-Process "..\putty\DR_DB_01.lnk" })
+$SubMenu_SDC45.Add_Click({ Start-Process "..\putty\DR_DB_02.lnk" })
+$SubMenu_UAT_Env_26.Add_Click({ Start-Process "..\putty\UAT_App_01.lnk" })
+$SubMenu_UAT3_Env_191.Add_Click({ Start-Process "..\putty\UAT_App_02.lnk" })
+$SubMenu_MonthEnd_Env_227.Add_Click({ Start-Process "..\putty\MonthEnd_Server.lnk" })
+
+
+$SubMenu_Reports_Checker.Add_Click({ Start-Process "..\ReportsVerificationChecker\FileChecker-folderCompare-LATEST.exe" })
+$SubMenu_Reports_Transfer.Add_Click({ Start-Process "..\FileTransfer\FileCopy.exe" })
+$SubMenu_COB_Monitoring.Add_Click({ $TB_Top_Output_Bottom.Text = "`r`n  COB_Monitoring: \\company.com\entfs\CorpFS_IT\IT Operation\Operator\Lazy Operator Scripts"; $timer.Stop();$timer.Dispose() })
+$SubMenu_AD_AccountLock_Checker.Add_Click({ Start-Process "..\AD_User_Checker\UsercheckForm_v11.1_LATEST.exe" })
+
+$Menu_DCApp.Add_Click({ $TB_Top_Output_Bottom.Text = "`r`n  Options!"; $timer.Stop();$timer.Dispose()})
+$Menu_Help.Add_Click({ $TB_Top_Output_Bottom.Text = "`r`n  Help me!"; $timer.Stop();$timer.Dispose() })
+$Menu_About.Add_Click({ $TB_Top_Output_Bottom.Text = "`r`n  All about ME."; $timer.Stop();$timer.Dispose() })
+
+
+
+function checkComoFiles {
+
+$selectedAlias = $GB_Top_Combo.GetItemText($GB_Top_Combo.SelectedItem) 
+$global:serverDIR = $PathMap[$selectedAlias]
+Write-Host $serverDIR
+
+$last = $TB_Top_Input.Text
+$pre = "service name = "
+#$last = "MAIN/SERVICE.PROCESS.001"
+$servicename= $pre + $last
+$dataGridView.Rows.Clear()
+$TB_Top_Input.Clear()
+
+
+#$String = "MAIN/", "SUB_A/", "SUB_B/", "SUB_C/", "COB-BATCH-01"
+
+
+$global:StringSUB_A = "SUB_A/"
+$global:StringMAIN = "MAIN/"
+$global:StringSUB_B = "SUB_B/"
+$global:StringSUB_C = "SUB_C/"
+$StringCOB = "COB-BATCH-01"
+
+if($last.Contains($StringSUB_A) -or $last.Contains($StringMAIN) -or $last.Contains($StringSUB_B) -or $last.Contains($StringSUB_C) -or $last.Contains($StringCOB) -or $last.Contains($StringCOB) ) {
+
+    if(($last -ne "") -and ($servicename.Length -gt 25) ) {
+
+        $StartTimeCheckServer = Get-Date
+        $EndTimeCheckServer = (Get-Date (Get-Date).AddMinutes(-2))
+        $ServerBusyChecker = Get-ChildItem -Path $serverDIR"&COMO&"\ -File | Where-Object {($_.LastWriteTime -gt $EndTimeCheckServer -and $_.LastWriteTime -lt $StartTimeCheckServer  ) }
+
+        if($ServerBusyChecker.Count -lt 150) {
+
+if ($RB_Option1.Checked) {
+  
+  $StartTime30Mins = Get-Date
+  $EndTime30Mins = (Get-Date (Get-Date).AddMinutes(-10))
+
+$ResultQuery = Get-ChildItem -Path $serverDIR"&COMO&"\ -File | Where-Object {($_.LastWriteTime -gt $EndTime30Mins -and $_.LastWriteTime -lt $StartTime30Mins  ) } |
+ForEach-Object { $_ | Select-String -List -Pattern $servicename -SimpleMatch  |
+            Select-Object -first 1 -ExpandProperty FileName | Sort-Object FileName }
+
+}
+
+
+ 
+if ($RB_Option2.Checked) {
+  
+  $StartTime1Hour = (Get-Date (Get-Date).AddMinutes(-10))
+  $EndTime1Hour = (Get-Date (Get-Date).AddMinutes(-50))
+   
+
+$ResultQuery = Get-ChildItem -Path $serverDIR"&COMO&"\ -File | Where-Object {($_.LastWriteTime -gt $EndTime1Hour -and $_.LastWriteTime -lt $StartTime1Hour ) } |
+ForEach-Object { $_ | Select-String -List -Pattern $servicename  -SimpleMatch  |
+             Select-Object -first 1 -ExpandProperty FileName | Sort-Object FileName }
+ }
+
+  
+if ($RB_Option3.Checked) {
+
+  $StartTime3Hours = (Get-Date (Get-Date).AddMinutes(-50))
+  $EndTime3Hours = (Get-Date (Get-Date).AddHours(-2))
+
+$ResultQuery = Get-ChildItem -Path $serverDIR"&COMO&"\ -File | Where-Object {($_.LastWriteTime -gt $EndTime3Hours -and $_.LastWriteTime -lt $StartTime3Hours   ) } |
+ForEach-Object { $_ | Select-String -List -Pattern $servicename  -SimpleMatch  |
+             Select-Object -first 1 -ExpandProperty FileName | Sort-Object FileName }
+
+}
+
+
+#Initialize the Progress Bar
+
+$progressbar1.Style = "Blocks"
+$Progressbar1.Visible = $true;
+$progressbar1.Maximum = $ResultQuery.Count;
+$progressbar1.Step = 1;
+$progressbar1.Value = 0;
+
+ 
+ 
+ $dataGridView.Columns[0].Name = $servicename;
+ $RB_LabelOutput_Count.Text = $ResultQuery.Count;
+
+ Write-Host $ResultQuery.Count
+ Write-Host $ResultQuery.Length
+
+ if (!($ResultQuery)) {
+        [System.Windows.Forms.MessageBox]::Show("COMO's not found!")
+        $Progressbar1.Visible = $false;
+        #datagridview.DataSource = $null
+} else { 
+  $rows = @($ResultQuery)
+  
+foreach ($row in $rows)
+{    
+
+$dataGridView.Rows.Add($row)
+$progressbar1.PerformStep();
+#Write-Progress -Activity "Counting from $row to $rows.Length " -Status "Counting $row times"
+
+}
+
+
+}
+
+
+
+} else {[System.Windows.Forms.MessageBox]::Show("Server Busy!Please try again.")}
+
+} else {[System.Windows.Forms.MessageBox]::Show("Please input service name!")}
+    
+  
+} else {[System.Windows.Forms.MessageBox]::Show("Please input proper service name format!")}
+
+
+}
+
+# SANITIZED: Generic Main Entity Services
+$global:mainArray = "MAIN/COB.INITIALISE", "MAIN/UNAUTH.PROCESSING", "MAIN/SERVICE.PROCESS.001", "MAIN/SERVICE.PROCESS.002", "MAIN/SERVICE.PROCESS.003", 
+"MAIN/SERVICE.PROCESS.004", "MAIN/SERVICE.PROCESS.005", "MAIN/SERVICE.PROCESS.006", "MAIN/SERVICE.PROCESS.007", "MAIN/SERVICE.PROCESS.008", 
+"MAIN/SERVICE.PROCESS.009", "MAIN/SERVICE.PROCESS.010", "MAIN/SERVICE.PROCESS.011", "MAIN/SERVICE.PROCESS.012", "MAIN/SERVICE.PROCESS.013", 
+"MAIN/SERVICE.PROCESS.014", "MAIN/SERVICE.PROCESS.015", "MAIN/SERVICE.PROCESS.016", "MAIN/SERVICE.PROCESS.017", "MAIN/SERVICE.PROCESS.018", 
+"MAIN/SERVICE.PROCESS.019", "MAIN/SERVICE.PROCESS.020", "MAIN/SERVICE.PROCESS.021", "MAIN/SERVICE.PROCESS.022", "MAIN/SERVICE.PROCESS.023", 
+"MAIN/SERVICE.PROCESS.024", "MAIN/SERVICE.PROCESS.025", "MAIN/SERVICE.PROCESS.026", "MAIN/SERVICE.PROCESS.027", "MAIN/SERVICE.PROCESS.028", 
+"MAIN/SERVICE.PROCESS.029", "MAIN/SERVICE.PROCESS.030", "MAIN/SERVICE.PROCESS.031", "MAIN/SERVICE.PROCESS.032", "MAIN/SERVICE.PROCESS.033", 
+"MAIN/SERVICE.PROCESS.034", "MAIN/SERVICE.PROCESS.035", "MAIN/SERVICE.PROCESS.036", "MAIN/SERVICE.PROCESS.037", "MAIN/SERVICE.PROCESS.038", 
+"MAIN/SERVICE.PROCESS.039", "MAIN/SERVICE.PROCESS.040", "MAIN/SERVICE.PROCESS.041", "MAIN/SERVICE.PROCESS.042", "MAIN/SERVICE.PROCESS.043", 
+"MAIN/SERVICE.PROCESS.044", "MAIN/SERVICE.PROCESS.045", "MAIN/SERVICE.PROCESS.046", "MAIN/SERVICE.PROCESS.047", "MAIN/SERVICE.PROCESS.048", 
+"MAIN/SERVICE.PROCESS.049", "MAIN/SERVICE.PROCESS.050", "MAIN/REPORT.PRINT.ONLINE", "MAIN/BATCH.DATE.RESET"
+
+
+# SANITIZED: Generic Sub-Entity A Services
+$global:subAArray = "SUB_A/COB.INITIALISE", "SUB_A/UNAUTH.PROCESSNG", "SUB_A/SERVICE.PROCESS.001", "SUB_A/SERVICE.PROCESS.002", "SUB_A/SERVICE.PROCESS.003", 
+"SUB_A/SERVICE.PROCESS.004", "SUB_A/SERVICE.PROCESS.005", "SUB_A/SERVICE.PROCESS.006", "SUB_A/SERVICE.PROCESS.007", "SUB_A/SERVICE.PROCESS.008", 
+"SUB_A/SERVICE.PROCESS.009", "SUB_A/SERVICE.PROCESS.010", "SUB_A/SERVICE.PROCESS.011", "SUB_A/SERVICE.PROCESS.012", "SUB_A/SERVICE.PROCESS.013", 
+"SUB_A/SERVICE.PROCESS.014", "SUB_A/SERVICE.PROCESS.015", "SUB_A/SERVICE.PROCESS.016", "SUB_A/SERVICE.PROCESS.017", "SUB_A/SERVICE.PROCESS.018", 
+"SUB_A/SERVICE.PROCESS.019", "SUB_A/SERVICE.PROCESS.020", "SUB_A/SERVICE.PROCESS.021", "SUB_A/SERVICE.PROCESS.022", "SUB_A/SERVICE.PROCESS.023", 
+"SUB_A/SERVICE.PROCESS.024", "SUB_A/SERVICE.PROCESS.025", "SUB_A/SERVICE.PROCESS.026", "SUB_A/SERVICE.PROCESS.027", "SUB_A/SERVICE.PROCESS.028", 
+"SUB_A/SERVICE.PROCESS.029", "SUB_A/SERVICE.PROCESS.030", "SUB_A/REPORT.PRINT.ONLINE", "SUB_A/BATCH.DATE.RESET"
+
+
+# SANITIZED: Generic Sub-Entity B Services
+$global:subBArray = "SUB_B/COB.INITIALISE", "SUB_B/UNAUTH.PROCESSING", "SUB_B/SERVICE.PROCESS.001", "SUB_B/SERVICE.PROCESS.002", "SUB_B/SERVICE.PROCESS.003", 
+"SUB_B/SERVICE.PROCESS.004", "SUB_B/SERVICE.PROCESS.005", "SUB_B/SERVICE.PROCESS.006", "SUB_B/SERVICE.PROCESS.007", "SUB_B/SERVICE.PROCESS.008", 
+"SUB_B/SERVICE.PROCESS.009", "SUB_B/SERVICE.PROCESS.010", "SUB_B/SERVICE.PROCESS.011", "SUB_B/SERVICE.PROCESS.012", "SUB_B/SERVICE.PROCESS.013", 
+"SUB_B/SERVICE.PROCESS.014", "SUB_B/SERVICE.PROCESS.015", "SUB_B/SERVICE.PROCESS.016", "SUB_B/SERVICE.PROCESS.017", "SUB_B/SERVICE.PROCESS.018", 
+"SUB_B/SERVICE.PROCESS.019", "SUB_B/SERVICE.PROCESS.020", "SUB_B/SERVICE.PROCESS.021", "SUB_B/SERVICE.PROCESS.022", "SUB_B/SERVICE.PROCESS.023", 
+"SUB_B/SERVICE.PROCESS.024", "SUB_B/SERVICE.PROCESS.025", "SUB_B/REPORT.PRINT.ONLINE", "SUB_B/BATCH.DATE.RESET"
+
+
+# SANITIZED: Generic Sub-Entity C Services
+$global:subCArray = "SUB_C/COB.INITIALISE", "SUB_C/UNAUTH.PROCESSING", "SUB_C/SERVICE.PROCESS.001", "SUB_C/SERVICE.PROCESS.002", "SUB_C/SERVICE.PROCESS.003", 
+"SUB_C/SERVICE.PROCESS.004", "SUB_C/SERVICE.PROCESS.005", "SUB_C/SERVICE.PROCESS.006", "SUB_C/SERVICE.PROCESS.007", "SUB_C/SERVICE.PROCESS.008", 
+"SUB_C/SERVICE.PROCESS.009", "SUB_C/SERVICE.PROCESS.010", "SUB_C/SERVICE.PROCESS.011", "SUB_C/SERVICE.PROCESS.012", "SUB_C/SERVICE.PROCESS.013", 
+"SUB_C/SERVICE.PROCESS.014", "SUB_C/SERVICE.PROCESS.015", "SUB_C/SERVICE.PROCESS.016", "SUB_C/SERVICE.PROCESS.017", "SUB_C/SERVICE.PROCESS.018", 
+"SUB_C/SERVICE.PROCESS.019", "SUB_C/SERVICE.PROCESS.020", "SUB_C/SERVICE.PROCESS.021", "SUB_C/SERVICE.PROCESS.022", "SUB_C/SERVICE.PROCESS.023", 
+"SUB_C/SERVICE.PROCESS.024", "SUB_C/SERVICE.PROCESS.025", "SUB_C/REPORT.PRINT.ONLINE", "SUB_C/BATCH.DATE.RESET"
+
+
+
+Function viewComoTail { 
+ $timerFull.Stop();
+ $timerFull.Dispose();
+ #$TB_Bottom_Input.Clear()
+ $progressbar2.Value = $progressBar2Index;
+ Write-Host $getBatchName
+ Write-Host $progressBar2Index
+
+# $PercentComplete_Bottom.Text = [math]::Round($PercentStat)
+ $PercentComplete_Bottom.Text = $PercentStatRound
+
+    $comoName = $TB_Bottom_Input.Text
+    
+    if ($comoName -eq "") {
+        $TB_Top_Output_Bottom.Lines = "Please enter a file name!"
+        
+        return
+    }
+
+      
+    $openComolive = Get-Content $serverDIR"&COMO&"\$comoName -Tail 500
+    #$openComolive = Get-Content C:\scripts\"&COMO&"\$comoName -Tail 500
+
+    #$openComolive = [System.Environment]::NewLine
+    $global:comoFile = "$comoName"   
+    $global:comoTimestamp = (get-item $serverDIR"&COMO&"\$comoName).LastWriteTime 
+    #$global:comoTimestamp = (get-item C:\scripts\"&COMO&"\$comoName).LastWriteTime
+
+    $TB_Top_Output_Bottom.BackColor = "#696969"
+    $TB_Top_Output_Bottom.ForeColor = "Yellow"
+    $TB_Top_Output_Bottom.Lines = $openComolive
+    $TB_Top_Output_Bottom.SelectionStart = $TB_Top_Output_Bottom.Text.Length;
+    $TB_Top_Output_Bottom.ScrollToCaret();
+    #will call the "timer" class
+    $timer.Start()
+    Write-Host "Timer Start"
+    #$TB_Bottom_Input.Clear()
+}
+
+
+Function viewComo { 
+ $timer.Stop();
+ $timer.Dispose();
+ #$TB_Bottom_Input.Clear()
+    $comoName = $TB_Bottom_Input.Text
+    if ($comoName -eq "") {
+        $TB_Top_Output_Bottom.Lines = "Please enter a file name!"
+        return
+    }
+          
+    $openComolive = Get-Content $serverDIR"&COMO&"\$comoName
+
+   
+
+    #$openComolive = [System.Environment]::NewLine
+    $global:comoFile = "$comoName"   
+    $global:comoTimestamp = (get-item $serverDIR"&COMO&"\$comoName).LastWriteTime 
+    $TB_Top_Output_Bottom.BackColor = "DarkBlue"
+    $TB_Top_Output_Bottom.ForeColor = "White"
+    $TB_Top_Output_Bottom.Lines = $openComolive
+    $TB_Top_Output_Bottom.SelectionStart = $TB_Top_Output_Bottom.Text.Length;
+    $TB_Top_Output_Bottom.ScrollToCaret();
+    $timerFull.Start()
+    #$TB_Bottom_Input.Clear()
+}
+
+Function viewComoGrid {
+
+
+ $rowIndex = $datagridview.CurrentRow.Index
+$columnIndex = $datagridview.CurrentCell.ColumnIndex
+
+
+#Write-Host $rowIndex
+#Write-Host $columnIndex 
+Write-Host $datagridview.Rows[$rowIndex].Cells[0].value
+Write-Host $datagridview.Rows[$rowIndex].Cells[$columnIndex].value
+
+#$TB_Bottom_Input.Clear()
+ $comoNameGrid = $datagridview.Rows[$rowIndex].Cells[0].value
+ 
+ 
+$openComoliveGrid = Get-Content $serverDIR"&COMO&"\$comoNameGrid -Tail 500
+  #$openComolive = [System.Environment]::NewLine
+   
+
+  $TB_Bottom_Input.Text = $datagridview.Rows[$rowIndex].Cells[0].value
+  $TB_Top_Output_Bottom.Lines = $openComoliveGrid
+  $TB_Top_Output_Bottom.SelectionStart = $TB_Top_Output_Bottom.Text.Length;
+  $TB_Top_Output_Bottom.ScrollToCaret();
+  #$TB_Bottom_Input.Clear()
+
+  }
+
+  
+
+#----------- code refresh ----------------
+$Timer_Tick = {
+  
+$progressbar2.Style = "Blocks"
+$progressbar2.Visible = $true;
+
+$getServiceName =  Get-Content $serverDIR"&COMO&"\$comoFile
+$serviceName = $getServiceName[10]
+
+# SANITIZED: COB-BATCH-01 (Generic for Main Entity)
+if($serviceName -eq "<service name = COB-BATCH-01>") {
+    Write-Host $serviceName
+
+    #Initialize the Progress Bar
+    $progressbar2.Maximum = $mainArray.Count;
+    $progressbar2.Step = 1;
+
+    write-host "Timer tick $comoFile"
+    if ($comoFile.Length -eq 0) {
+        write-host "return"
+        return
+    }
+
+    Write-Host $comoTimestamp
+    if ($comoTimestamp -ne (get-item $serverDIR"&COMO&"\$comoFile).LastWriteTime) {
+        Write-Host "Update"
+        Write-Host $comoFile
+
+
+        #Get como batch name and find in main array
+        $global:getLastLine = Get-Content $serverDIR"&COMO&"\$comoFile -tail 1
+        $global:getLastLine10 = Get-Content $serverDIR"&COMO&"\$comoFile -tail 10
+        Write-Host $getLastLine
+
+        $global:comoComplete = $getLastLine.Split(" ")
+        $splitLine = $getLastLine.Split(" _ ")
+        $global:getBatchName = $splitLine[1]
+        Write-Host $getBatchName
+        $global:progressBar2Index = $mainArray.IndexOf($getBatchName) + 1
+        Write-Host $progressBar2Index
+
+        
+         #if Index is less than 0
+        if($progressBar2Index -gt 0 ) 
+        {
+
+          
+        $progressbar2.Value = $progressBar2Index
+
+        #Compute Percentage complete
+        $PercentStat = $progressBar2Index / $mainArray.Count * 100
+        Start-Sleep 1
+        Write-Host $PercentStat "%"
+        $global:PercentStatRound = [math]::Round($PercentStat, 2)
+        
+        $PercentComplete_Bottom.Text = $PercentStatRound
+        
+        #display the logs
+        $global:openComolive = Get-Content $serverDIR"&COMO&"\$comoFile -Tail 500
+        $global:comoTimestamp = (get-item $serverDIR"&COMO&"\$comofile ).LastWriteTime 
+        $TB_Top_Output_Bottom.Lines = $openComolive
+        $TB_Top_Output_Bottom.SelectionStart = $TB_Top_Output_Bottom.Text.Length;
+        $TB_Top_Output_Bottom.ScrollToCaret();            
+}
+        
+
+    #Reset if MAIN COB completed
+   if ($comoComplete -contains "completed" -or $comoComplete -contains "MAIN/BATCH.DATE.RESET>") {
+   
+  if ($getLastLine10 -match "(Fatal error|debugger|Timed out waiting)") {
+        $progressbar2.Value = $progressBar2Index
+        $PercentComplete_Bottom.Text = $PercentStatRound
+        Write-Host "Error Encountered!"
+        
+        $TB_Top_Output_Bottom.Lines = $openComolive
+        $TB_Top_Output_Bottom.SelectionStart = $TB_Top_Output_Bottom.Text.Length;
+        $TB_Top_Output_Bottom.ScrollToCaret();
+
+        Start-Sleep 5
+        $timer.Stop();
+        $timer.Dispose();
+        [System.Windows.MessageBox]::Show('Fatal error! Please check the COMO');
+       
+      }
+   
+        $progressbar2.Value = $progressBar2Index
+        $PercentComplete_Bottom.Text = $PercentStatRound
+        Write-Host "COMO completed!"
+                
+        $TB_Top_Output_Bottom.Lines = $openComolive
+        $TB_Top_Output_Bottom.SelectionStart = $TB_Top_Output_Bottom.Text.Length;
+        $TB_Top_Output_Bottom.ScrollToCaret();
+
+        Start-Sleep 5
+        $timer.Stop();
+        $timer.Dispose();
+        [System.Windows.MessageBox]::Show('COMO completed!');
+        $progressbar2.Value = ""
+        
+        Write-Host "Timer tail SUB_C END" 
+        
+}else{
+        return
+        }
+}  
+    
+        
+
+} elseIf ($serviceName -eq "<service name = COB-BATCH-04>") {
+ 
+ Write-Host $serviceName
+
+    #Initialize the Progress Bar
+    $progressbar2.Maximum = $subAArray.Count;
+    $progressbar2.Step = 1;
+    
+    write-host "Timer tick $comoFile"
+    if ($comoFile.Length -eq 0) {
+        write-host "return"
+        return
+    }
+
+    Write-Host $comoTimestamp
+    if ($comoTimestamp -ne (get-item $serverDIR"&COMO&"\$comoFile).LastWriteTime) {
+        Write-Host "Update"
+        Write-Host $comoFile
+
+
+        #Get como batch name and find in subA array
+        $global:getLastLine = Get-Content $serverDIR"&COMO&"\$comoFile -tail 1
+        $global:getLastLine10 = Get-Content $serverDIR"&COMO&"\$comoFile -tail 10
+        Write-Host $getLastLine
+
+        $global:comoComplete = $getLastLine.Split(" ")
+        $splitLine = $getLastLine.Split(" _ ")
+        $global:getBatchName = $splitLine[1]
+        Write-Host $getBatchName
+        $global:progressBar2Index = $subAArray.IndexOf($getBatchName) + 1
+        Write-Host $progressBar2Index
+
+        
+         #if Index is less than 0
+        if($progressBar2Index -gt 0) 
+        {
+ 
+        $progressbar2.Value = $progressBar2Index
+
+        #Compute Percentage complete
+        $PercentStat = $progressBar2Index / $subAArray.Count * 100
+        Start-Sleep 1
+        Write-Host $PercentStat "%"
+        $global:PercentStatRound = [math]::Round($PercentStat,2)
+        
+        $PercentComplete_Bottom.Text = $PercentStatRound
+        
+
+        #display the logs
+        $global:openComolive = Get-Content $serverDIR"&COMO&"\$comoFile -Tail 500
+        $global:comoTimestamp = (get-item $serverDIR"&COMO&"\$comofile ).LastWriteTime 
+        $TB_Top_Output_Bottom.Lines = $openComolive
+        $TB_Top_Output_Bottom.SelectionStart = $TB_Top_Output_Bottom.Text.Length;
+        $TB_Top_Output_Bottom.ScrollToCaret();            
+}
+        
+
+    #Reset if SUB_A COB completed
+   if ($comoComplete -contains "completed" -or $comoComplete -contains "SUB_A/BATCH.DATE.RESET>") {
+
+ if ($getLastLine10 -match "(Fatal error|debugger|Timed out waiting)") {
+        $progressbar2.Value = $progressBar2Index
+        $PercentComplete_Bottom.Text = $PercentStatRound
+        Write-Host "Error Encountered!"
+        
+        $TB_Top_Output_Bottom.Lines = $openComolive
+        $TB_Top_Output_Bottom.SelectionStart = $TB_Top_Output_Bottom.Text.Length;
+        $TB_Top_Output_Bottom.ScrollToCaret();
+
+        Start-Sleep 5
+        $timer.Stop();
+        $timer.Dispose();
+        [System.Windows.MessageBox]::Show('Fatal error! Please check the COMO');
+       
+      }
+   
+        $progressbar2.Value = $progressBar2Index
+        $PercentComplete_Bottom.Text = $PercentStatRound
+        Write-Host "COMO completed!"
+                
+        $TB_Top_Output_Bottom.Lines = $openComolive
+        $TB_Top_Output_Bottom.SelectionStart = $TB_Top_Output_Bottom.Text.Length;
+        $TB_Top_Output_Bottom.ScrollToCaret();
+
+        Start-Sleep 5
+        $timer.Stop();
+        $timer.Dispose();
+        [System.Windows.MessageBox]::Show('COMO completed!');
+        $progressbar2.Value = ""
+        
+        Write-Host "Timer tail SUB_C END" 
+        
+}else{
+        return
+        }
+}  
+
+}elseIf ($serviceName -eq "<service name = COB-BATCH-06>") {
+ Write-Host $serviceName
+
+    #Initialize the Progress Bar
+    $progressbar2.Maximum = $subBArray.Count;
+    $progressbar2.Step = 1;
+
+    write-host "Timer tick $comoFile"
+    if ($comoFile.Length -eq 0) {
+        write-host "return"
+        return
+    }
+
+    Write-Host $comoTimestamp
+    if ($comoTimestamp -ne (get-item $serverDIR"&COMO&"\$comoFile).LastWriteTime) {
+        Write-Host "Update"
+        Write-Host $comoFile
+
+
+        #Get como batch name and find in subB array
+        $global:getLastLine = Get-Content $serverDIR"&COMO&"\$comoFile -tail 1
+        $global:getLastLine10 = Get-Content $serverDIR"&COMO&"\$comoFile -tail 10
+        Write-Host $getLastLine
+
+        $global:comoComplete = $getLastLine.Split(" ")
+        $splitLine = $getLastLine.Split(" _ ")
+        $global:getBatchName = $splitLine[1]
+        Write-Host $getBatchName
+        $global:progressBar2Index = $subBArray.IndexOf($getBatchName) + 1
+        Write-Host $progressBar2Index
+
+        
+         #if Index is less than 0
+        if($progressBar2Index -gt 0) 
+        {
+ 
+
+        $progressbar2.Value = $progressBar2Index
+
+        #Compute Percentage complete
+        $PercentStat = $progressBar2Index / $subBArray.Count * 100
+        Start-Sleep 1
+        Write-Host $PercentStat "%"
+        $global:PercentStatRound = [math]::Round($PercentStat,2)
+        
+        $PercentComplete_Bottom.Text = $PercentStatRound
+        
+
+        #display the logs
+        $global:openComolive = Get-Content $serverDIR"&COMO&"\$comoFile -Tail 500
+        $global:comoTimestamp = (get-item $serverDIR"&COMO&"\$comofile ).LastWriteTime 
+        $TB_Top_Output_Bottom.Lines = $openComolive
+        $TB_Top_Output_Bottom.SelectionStart = $TB_Top_Output_Bottom.Text.Length;
+        $TB_Top_Output_Bottom.ScrollToCaret();            
+}
+        
+
+    #Reset if SUB_B COB completed
+   if ($comoComplete -contains "completed" -or $comoComplete -contains "SUB_B/BATCH.DATE.RESET>") {
+   
+  if ($getLastLine10 -match "(Fatal error|debugger|Timed out waiting)") {
+        $progressbar2.Value = $progressBar2Index
+        $PercentComplete_Bottom.Text = $PercentStatRound
+        Write-Host "Error Encountered!"
+        
+        $TB_Top_Output_Bottom.Lines = $openComolive
+        $TB_Top_Output_Bottom.SelectionStart = $TB_Top_Output_Bottom.Text.Length;
+        $TB_Top_Output_Bottom.ScrollToCaret();
+
+        Start-Sleep 5
+        $timer.Stop();
+        $timer.Dispose();
+        [System.Windows.MessageBox]::Show('Fatal error! Please check the COMO');
+       
+      }
+   
+        $progressbar2.Value = $progressBar2Index
+        $PercentComplete_Bottom.Text = $PercentStatRound
+        Write-Host "COMO completed!"
+                
+        $TB_Top_Output_Bottom.Lines = $openComolive
+        $TB_Top_Output_Bottom.SelectionStart = $TB_Top_Output_Bottom.Text.Length;
+        $TB_Top_Output_Bottom.ScrollToCaret();
+
+        Start-Sleep 5
+        $timer.Stop();
+        $timer.Dispose();
+        [System.Windows.MessageBox]::Show('COMO completed!');
+        $progressbar2.Value = ""
+        
+        Write-Host "Timer tail SUB_C END" 
+        
+}else{
+        return
+        }
+}  
+
+
+}elseIf ($serviceName -eq "<service name = COB-BATCH-07>") {
+    Write-Host $serviceName
+    #Initialize the Progress Bar
+    $progressbar2.Maximum = $subCArray.Count;
+    $progressbar2.Step = 1;
+
+    write-host "Timer tick $comoFile"
+    if ($comoFile.Length -eq 0) {
+        write-host "return"
+        return
+    }
+
+    Write-Host $comoTimestamp
+    if ($comoTimestamp -ne (get-item $serverDIR"&COMO&"\$comoFile).LastWriteTime) {
+        Write-Host "Update"
+        Write-Host $comoFile
+
+        #Get como batch name and find in subC array
+        $global:getLastLine = Get-Content $serverDIR"&COMO&"\$comoFile -tail 1
+        $global:getLastLine10 = Get-Content $serverDIR"&COMO&"\$comoFile -tail 10
+        Write-Host $getLastLine
+
+        $global:comoComplete = $getLastLine.Split(" ")
+        $splitLine = $getLastLine.Split(" _ ")
+        $global:getBatchName = $splitLine[1]
+        Write-Host $getBatchName
+        $global:progressBar2Index = $subCArray.IndexOf($getBatchName) + 1
+        Write-Host $progressBar2Index
+
+         #if Index is greater than 0
+        if($progressBar2Index -gt 0 ) 
+        {
+        $progressbar2.Value = $progressBar2Index
+
+        #Compute Percentage complete
+        $PercentStat = $progressBar2Index / $subCArray.Count * 100
+        Start-Sleep 1
+        Write-Host $PercentStat "%"
+        $global:PercentStatRound = [math]::Round($PercentStat,2)
+        $PercentComplete_Bottom.Text = $PercentStatRound
+       
+        #display the logs
+        $global:openComolive = Get-Content $serverDIR"&COMO&"\$comoFile -Tail 500
+        $global:comoTimestamp = (get-item $serverDIR"&COMO&"\$comofile ).LastWriteTime 
+        $TB_Top_Output_Bottom.Lines = $openComolive
+        $TB_Top_Output_Bottom.SelectionStart = $TB_Top_Output_Bottom.Text.Length;
+        $TB_Top_Output_Bottom.ScrollToCaret();            
+}
+        
+    # SUB_C check error and completeness
+   if ($comoComplete -contains "completed" -or $comoComplete -contains "SUB_C/BATCH.DATE.RESET>") {
+
+   if ($getLastLine10 -match "(Fatal error|debugger|Timed out waiting)") {
+        $progressbar2.Value = $progressBar2Index
+        $PercentComplete_Bottom.Text = $PercentStatRound
+        Write-Host "Error Encountered!"
+        
+        $TB_Top_Output_Bottom.Lines = $openComolive
+        $TB_Top_Output_Bottom.SelectionStart = $TB_Top_Output_Bottom.Text.Length;
+        $TB_Top_Output_Bottom.ScrollToCaret();
+
+        Start-Sleep 5
+        $timer.Stop();
+        $timer.Dispose();
+        [System.Windows.MessageBox]::Show('Fatal error! Please check the COMO');
+       
+      }
+   
+        $progressbar2.Value = $progressBar2Index
+        $PercentComplete_Bottom.Text = $PercentStatRound
+        Write-Host "COMO completed!"
+                
+        $TB_Top_Output_Bottom.Lines = $openComolive
+        $TB_Top_Output_Bottom.SelectionStart = $TB_Top_Output_Bottom.Text.Length;
+        $TB_Top_Output_Bottom.ScrollToCaret();
+
+        Start-Sleep 5
+        $timer.Stop();
+        $timer.Dispose();
+        [System.Windows.MessageBox]::Show('COMO completed!');
+        $progressbar2.Value = ""
+        
+        Write-Host "Timer tail SUB_C END" 
+        
+}else{
+        return
+        }
+}  
+
+ } elseIf ($serviceName -notlike "<service name = COB-BATCH-00*") { 
+ 
+ 
+  write-host "Timer tick Service $comoFile"
+    if ($comoFile.Length -eq 0) {
+        write-host "return"
+        return
+    }
+    Write-Host $comoTimestamp
+    if ($comoTimestamp -ne (get-item $serverDIR"&COMO&"\$comoFile).LastWriteTime) {
+        Write-Host "Update"
+        Write-Host $comoFile
+
+        $openComolive = Get-Content $serverDIR"&COMO&"\$comoFile -Tail 500
+        $global:comoTimestamp = (get-item $serverDIR"&COMO&"\$comofile ).LastWriteTime 
+        
+        $TB_Top_Output_Bottom.Lines = $openComolive
+        $TB_Top_Output_Bottom.SelectionStart = $TB_Top_Output_Bottom.Text.Length;
+        $TB_Top_Output_Bottom.ScrollToCaret();                  
+    }
+    
+ }
+
+}
+
+
+
+$Timer_TickFull = {
+
+    write-host "Timer tick $comoFile"
+    if ($comoFile.Length -eq 0) {
+        write-host "return"
+        return
+    }
+    Write-Host $comoTimestamp
+    if ($comoTimestamp -ne (get-item $serverDIR"&COMO&"\$comoFile).LastWriteTime) {
+        Write-Host "Update"
+        Write-Host $comoFile
+
+        $openComolive = Get-Content $serverDIR"&COMO&"\$comoFile
+        $global:comoTimestamp = (get-item $serverDIR"&COMO&"\$comofile ).LastWriteTime 
+        $TB_Top_Output_Bottom.Lines = $openComolive
+        $TB_Top_Output_Bottom.SelectionStart = $TB_Top_Output_Bottom.Text.Length;
+        $TB_Top_Output_Bottom.ScrollToCaret();                  
+    }
+    
+}
+
+
+$timer = New-Object System.Windows.Forms.Timer
+$timer.Interval = 2000                                                     # Check every 2 seconds
+$timer.Enabled = $true
+$timer.add_tick($Timer_Tick) #timer class will call the timer function
+
+$timerFull = New-Object System.Windows.Forms.Timer
+$timerFull.Interval = 3000                                                     # Check every 3 seconds
+$timerFull.Enabled = $true
+$timerFull.add_tick($Timer_TickFull)
+#6. Display Form
+#-----------------------------------------------------------------------------------------
+$Form_Main.ShowDialog();
+$timer.Enabled = $false          # turn off the timer in case the PS process doesn't stop
